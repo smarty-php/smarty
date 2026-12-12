@@ -433,6 +433,11 @@ abstract class KeyValueStore extends Base
         $_name .= '#';
         $cid = trim((string)$cache_id, '|');
         if (!$cid) {
+            // invalidate() writes a combined marker for a specific template
+            // with an empty cache_id and a compile_id, so check it as well.
+            if ($resource_name && $compile_id) {
+                $t[] = 'IVK#CID' . $_name . $_compile;
+            }
             return $t;
         }
         $i = 0;
