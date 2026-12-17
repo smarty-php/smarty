@@ -59,6 +59,7 @@ class PrintExpressionCompiler extends Base {
 		}
 		if (isset($_attr['assign'])) {
 			// assign output to variable
+			$compiler->setRawOutput(false);
 			return "<?php \$_smarty_tpl->assign({$_attr['assign']},{$output});?>";
 		} else {
 			// display value
