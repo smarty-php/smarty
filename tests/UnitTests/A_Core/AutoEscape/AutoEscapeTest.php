@@ -71,6 +71,25 @@ class AutoEscapeTest extends PHPUnit_Smarty
     }
 
     /**
+     * @dataProvider provideNonPrintingRawModifierTemplates
+     */
+    public function testAutoEscapeRawInNonPrintingTagDoesNotAffectNextOutput(string $template) {
+        $tpl = $this->smarty->createTemplate($template);
+        $tpl->assign('foo', '<a@b.c>');
+        $this->assertEquals("&lt;a@b.c&gt;", $this->smarty->fetch($tpl));
+    }
+
+    public function provideNonPrintingRawModifierTemplates(): array {
+        return [
+            'assign shorthand with raw' => ['eval:{$bar = $foo|raw}{$foo}'],
+            'assign tag with raw' => ['eval:{assign var=bar value=$foo|raw}{$foo}'],
+            'print expression with assign attribute and raw' => ['eval:{$foo|raw assign=bar}{$foo}'],
+            'if condition with raw' => ['eval:{if $foo|raw}{$foo}{/if}'],
+            'assign shorthand with escape url' => ['eval:{$bar = $foo|escape:\'url\'}{$foo}'],
+        ];
+    }
+
+    /**
      * test autoescape + escape modifier = no double-escaping
      */
     public function testAutoEscapeNoDoubleEscape() {
