@@ -62,6 +62,13 @@ class Data
 	private $_config_stack = [];
 
 	/**
+	 * This variable will hold a stack of default scopes.
+	 *
+	 * @var int[]
+	 */
+	private $_scope_stack = [];
+
+	/**
 	 * Default scope for new variables
 	 * @var int
 	 */
@@ -512,10 +519,14 @@ class Data
 		$this->tpl_vars = $stackList;
 
 		$this->_config_stack[] = $this->config_vars;
+
+		$this->_scope_stack[] = $this->defaultScope;
+		$this->defaultScope = self::SCOPE_LOCAL;
 	}
 
 	public function popStack(): void {
 		$this->tpl_vars = array_pop($this->_var_stack);
 		$this->config_vars = array_pop($this->_config_stack);
+		$this->defaultScope = array_pop($this->_scope_stack);
 	}
 }

@@ -236,6 +236,16 @@ class ExtendsResourceTest extends PHPUnit_Smarty
         $this->assertStringContainsString("test:{$testNumber} compiled:{$compileTestNumber} rendered:{$renderTestNumber}", $result,
                               $testName . ' - fetch() failure');
     }
+
+    /**
+     * test that variables assigned in a template function do not overwrite variables of the caller
+     */
+    public function testTemplateFunctionVariablesStayLocal()
+    {
+        $result = $this->smarty->fetch('extends:1196_parent.tpl|1196_child.tpl');
+        $this->assertSame('inner outer parameter outer', $result);
+    }
+
     public function data(){
         return array(
             /*
