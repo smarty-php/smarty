@@ -54,7 +54,7 @@ class Smarty extends \Smarty\TemplateBase {
 	/**
 	 * smarty version
 	 */
-	const SMARTY_VERSION = '5.9.2';
+	const SMARTY_VERSION = '5.9.3';
 
 	/**
 	 * define caching modes
