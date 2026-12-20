@@ -92,20 +92,14 @@ class Smarty_Internal_Compile_Insert extends Smarty_Internal_CompileBase
                     $_dir = null;
                 }
                 if (!empty($_dir)) {
-                    foreach ((array)$_dir as $_script_dir) {
-                        $_script_dir = rtrim($_script_dir ?? '', '/\\') . DIRECTORY_SEPARATOR;
-                        if (file_exists($_script_dir . $_script)) {
-                            $_filepath = $_script_dir . $_script;
-                            break;
-                        }
-                    }
+                    $_filepath = $this->getTrustedScriptPath($_script, (array)$_dir);
                 }
             }
             if ($_filepath === false) {
                 $compiler->trigger_template_error("{insert} missing script file '{$_script}'", null, true);
             }
             // code for script file loading
-            $_output .= "require_once '{$_filepath}' ;";
+            $_output .= 'require_once ' . var_export($_filepath, true) . ' ;';
             include_once $_filepath;
             if (!is_callable($_function)) {
                 $compiler->trigger_template_error(
@@ -137,21 +131,55 @@ class Smarty_Internal_Compile_Insert extends Smarty_Internal_CompileBase
             $_paramsArray[] = "'$_key' => $_value";
         }
         $_params = 'array(' . implode(", ", $_paramsArray) . ')';
+        $_filepath = var_export($_filepath, true);
         // call insert
         if (isset($_assign)) {
             if ($_smarty_tpl->caching && !$nocacheParam) {
-                $_output .= "echo Smarty_Internal_Nocache_Insert::compile ('{$_function}',{$_params}, \$_smarty_tpl, '{$_filepath}',{$_assign});?>";
+                $_output .= "echo Smarty_Internal_Nocache_Insert::compile ('{$_function}',{$_params}, \$_smarty_tpl, {$_filepath},{$_assign});?>";
             } else {
                 $_output .= "\$_smarty_tpl->assign({$_assign} , {$_function} ({$_params},\$_smarty_tpl), true);?>";
             }
         } else {
             if ($_smarty_tpl->caching && !$nocacheParam) {
-                $_output .= "echo Smarty_Internal_Nocache_Insert::compile ('{$_function}',{$_params}, \$_smarty_tpl, '{$_filepath}');?>";
+                $_output .= "echo Smarty_Internal_Nocache_Insert::compile ('{$_function}',{$_params}, \$_smarty_tpl, {$_filepath});?>";
             } else {
                 $_output .= "echo {$_function}({$_params},\$_smarty_tpl);?>";
             }
         }
         $compiler->template->compiled->has_nocache_code = true;
         return $_output;
+    }
+
+    /**
+     * Resolve an {insert} script against the trusted directories of the security policy
+     *
+     * The script path is canonicalized (symlinks and '..' segments resolved) and only accepted
+     * if it is a file that is still located inside the trusted directory it was resolved against.
+     *
+     * @param string $script      script path as given in the template
+     * @param array  $trustedDirs trusted directories of the security policy
+     *
+     * @return string|false canonical path of the script, or false if it is not found in a trusted directory
+     */
+    private function getTrustedScriptPath($script, $trustedDirs)
+    {
+        foreach ($trustedDirs as $dir) {
+            $realDir = @realpath((string)$dir);
+            if ($realDir === false || !is_dir($realDir)) {
+                continue;
+            }
+            $realDir = rtrim($realDir, '/\\') . DIRECTORY_SEPARATOR;
+            $realScript = @realpath($realDir . $script);
+            if ($realScript === false || !is_file($realScript)) {
+                continue;
+            }
+            $isInside = DIRECTORY_SEPARATOR === '\\'
+                ? strncasecmp($realScript, $realDir, strlen($realDir)) === 0
+                : strncmp($realScript, $realDir, strlen($realDir)) === 0;
+            if ($isInside) {
+                return $realScript;
+            }
+        }
+        return false;
     }
 }

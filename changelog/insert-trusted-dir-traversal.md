@@ -1,0 +1,1 @@
+- Security: `{insert script=...}` now only loads scripts that resolve (after following `..` segments and symlinks) to a file inside a `trusted_dir` of the security policy, preventing a template author from executing an arbitrary PHP file outside of it (CWE-22 path traversal leading to CWE-94 code injection)

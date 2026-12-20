@@ -33,7 +33,7 @@ class Smarty_Internal_Nocache_Insert
         if ($_script !== 'null') {
             // script which must be included
             // code for script file loading
-            $_output .= "require_once '{$_script}';";
+            $_output .= 'require_once ' . var_export($_script, true) . ';';
         }
         // call insert
         if (isset($_assign)) {
