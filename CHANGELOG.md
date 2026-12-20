@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.4] - 2026-12-20
+- Security: a template could capture a genuine `{nocache}` block and rewrite the PHP body between its (still valid, current-hash) markers with a modifier such as `regex_replace`, so the forged region was copied into the generated cache file verbatim and executed as PHP on the next `include()` (CWE-94 code injection); the cache writer now only copies a nocache region verbatim when its body was emitted by a trusted nocache emitter during the same render, and neutralizes any other marker-delimited body like ordinary output. Not prevented by `enableSecurity()` and does not need caching globally enabled (GHSA-4qj8-vmh5-pr46)
+
+
 ## [5.9.3] - 2026-12-20
 - Security: PHP tags split over a `{strip}` boundary (e.g. `<{strip}?php ... ?{/strip}>`) are now escaped like any other PHP tag in template text, instead of being reassembled into executable code in the compiled template (CWE-94 code injection)
 - Security: `{ldelim}` and `{rdelim}` now output their delimiter as an escaped PHP string, so custom delimiters containing `<` or `>` can no longer be combined with template text into an executable PHP tag in the compiled template (CWE-94 code injection)
