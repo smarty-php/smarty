@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.3] - 2026-12-20
+- Security: PHP tags split over a `{strip}` boundary (e.g. `<{strip}?php ... ?{/strip}>`) are now escaped like any other PHP tag in template text, instead of being reassembled into executable code in the compiled template (CWE-94 code injection)
+- Security: `{ldelim}` and `{rdelim}` now output their delimiter as an escaped PHP string, so custom delimiters containing `<` or `>` can no longer be combined with template text into an executable PHP tag in the compiled template (CWE-94 code injection)
+
+
 ## [4.6.2] - 2026-12-20
 - Security: `{insert script=...}` now only loads scripts that resolve (after following `..` segments and symlinks) to a file inside a `trusted_dir` of the security policy, preventing a template author from executing an arbitrary PHP file outside of it (CWE-22 path traversal leading to CWE-94 code injection)
 
