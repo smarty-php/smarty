@@ -40,7 +40,7 @@ class SpecialVariableCompiler extends Base {
 	public function compile($args, \Smarty\Compiler\Template $compiler, $parameter = [], $tag = null, $function = null): string
 	{
 
-		$_index = preg_split("/\]\[/", substr($parameter, 1, strlen($parameter) - 2));
+		$_index = $this->splitIndex($compiler, $parameter);
 		$variable = smarty_strtolower_ascii($compiler->getId($_index[0]));
 		if ($variable === false) {
 			$compiler->trigger_template_error("special \$Smarty variable name index can not be variable", null, true);
@@ -130,5 +130,49 @@ class SpecialVariableCompiler extends Base {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Splits a compiled index such as "['const']['FOO']" into its top level parts.
+	 * Brackets inside quoted strings or nested expressions are not split on, so an index
+	 * like "['const']['a][b']" yields "'const'" and "'a][b'" instead of unbalanced fragments.
+	 *
+	 * @param Template $compiler compiler object
+	 * @param string $parameter compiled index
+	 *
+	 * @return string[]
+	 * @throws CompilerException
+	 */
+	private function splitIndex(Template $compiler, string $parameter): array
+	{
+		$parts = [];
+		$depth = 0;
+		$quote = null;
+		$start = 0;
+		$length = strlen($parameter);
+		for ($i = 0; $i < $length; $i++) {
+			$char = $parameter[$i];
+			if ($quote !== null) {
+				if ($char === '\\') {
+					$i++;
+				} elseif ($char === $quote) {
+					$quote = null;
+				}
+			} elseif ($depth === 0 && $char !== '[') {
+				break;
+			} elseif ($char === '\'' || $char === '"') {
+				$quote = $char;
+			} elseif ($char === '[') {
+				if ($depth++ === 0) {
+					$start = $i + 1;
+				}
+			} elseif ($char === ']' && --$depth === 0) {
+				$parts[] = substr($parameter, $start, $i - $start);
+			}
+		}
+		if ($i !== $length || $quote !== null || $depth !== 0 || $parts === []) {
+			$compiler->trigger_template_error('illegal $smarty variable index', null, true);
+		}
+		return $parts;
 	}
 }
