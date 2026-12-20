@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.2] - 2026-12-20
+- Security: `{insert script=...}` now only loads scripts that resolve (after following `..` segments and symlinks) to a file inside a `trusted_dir` of the security policy, preventing a template author from executing an arbitrary PHP file outside of it (CWE-22 path traversal leading to CWE-94 code injection)
+
+
 ## [4.6.1] - 2026-11-27
 
 - Security: prevent assigned data such as `<script language=php'>` from breaking out of the PHP-tag escaping in the cache writer and injecting PHP into the cache file, run output filters before that escaping instead of after it, and stop writing a cache file when PCRE fails while escaping
