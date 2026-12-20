@@ -75,9 +75,9 @@ class FunctionClose extends Base {
 			$output .= $_paramsCode;
 			$output .= "foreach (\$params as \$key => \$value) {\n\$_smarty_tpl->assign(\$key, \$value);\n}\n";
 			$output .= "\$params = var_export(\$params, true);\n";
-			$output .= "echo \"/*%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%*/<?php ";
+			$output .= "echo \\Smarty\\Smarty::trustNocacheBody('{$compiler->getTemplate()->getCompiled()->nocache_hash}', \"<?php ";
 			$output .= "\\\$_smarty_tpl->pushStack();\nforeach (\$params as \\\$key => \\\$value) {\n\\\$_smarty_tpl->assign(\\\$key, \\\$value);\n}\n?>";
-			$output .= "/*/%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%*/\";?>";
+			$output .= "\");?>";
 			$compiler->getParser()->current_buffer->append_subtree(
 				$compiler->getParser(),
 				new \Smarty\ParseTree\Tag(
@@ -86,9 +86,9 @@ class FunctionClose extends Base {
 				)
 			);
 			$compiler->getParser()->current_buffer->append_subtree($compiler->getParser(), $_functionCode);
-			$output = "<?php echo \"/*%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%*/<?php ";
+			$output = "<?php echo \\Smarty\\Smarty::trustNocacheBody('{$compiler->getTemplate()->getCompiled()->nocache_hash}', \"<?php ";
 			$output .= "\\\$_smarty_tpl->popStack();?>\n";
-			$output .= "/*/%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%*/\";\n?>";
+			$output .= "\");\n?>";
 			$output .= "<?php echo str_replace('{$compiler->getTemplate()->getCompiled()->nocache_hash}', \$_smarty_tpl->getCompiled()->nocache_hash ?? '', ob_get_clean());\n";
 			$output .= "}\n}\n";
 			$output .= $compiler->cStyleComment("/ {$_funcName}_nocache ") . "\n\n";
@@ -103,7 +103,7 @@ class FunctionClose extends Base {
 			$_functionCode = new \Smarty\ParseTree\Tag(
 				$compiler->getParser(),
 				preg_replace_callback(
-					"/((<\?php )?echo '\/\*%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%\*\/([\S\s]*?)\/\*\/%%SmartyNocache:{$compiler->getTemplate()->getCompiled()->nocache_hash}%%\*\/';(\?>\n)?)/",
+					'/((<\?php )?echo \\\\Smarty\\\\Smarty::trustNocacheBody\(\'' . $compiler->getTemplate()->getCompiled()->nocache_hash . '\', \'((?:[^\'\\\\]|\\\\.)*)\'\);(\?>\n)?)/',
 					[$this, 'removeNocache'],
 					$_functionCode->to_smarty_php($compiler->getParser())
 				)
@@ -152,13 +152,8 @@ class FunctionClose extends Base {
 	 * @return string
 	 */
 	public function removeNocache($match) {
-		$hash = $this->compiler->getTemplate()->getCompiled()->nocache_hash;
-		$code =
-			preg_replace(
-				"/((<\?php )?echo '\/\*%%SmartyNocache:{$hash}%%\*\/)|(\/\*\/%%SmartyNocache:{$hash}%%\*\/';(\?>\n)?)/",
-				'',
-				$match[0]
-			);
-		return str_replace(['\\\'', '\\\\\''], ['\'', '\\\''], $code);
+		// $match[3] is the single-quoted nocache body captured by the pattern in compile();
+		// undo the addcslashes escaping that was applied when it was emitted.
+		return str_replace(['\\\'', '\\\\\''], ['\'', '\\\''], $match[3]);
 	}
 }

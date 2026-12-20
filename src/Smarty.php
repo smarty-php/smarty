@@ -2231,5 +2231,35 @@ class Smarty extends \Smarty\TemplateBase {
 		$this->cache_modified_check = (bool) $cache_modified_check;
 	}
 
+	/**
+	 * Hashes of nocache-region bodies that were emitted by the compiler/runtime during this
+	 * request, keyed by hash for O(1) lookup. The cache writer copies a nocache region into the
+	 * cache file verbatim (it holds PHP that must run on every cache hit, so it is not PHP-tag
+	 * neutralized). A template can obtain a genuine, current nocache marker -- e.g. by capturing a
+	 * {nocache} block -- and rewrite the PHP body between the markers with a modifier such as
+	 * regex_replace, forging a region whose attacker PHP would be written to the cache file and
+	 * executed (CWE-94). Only bodies recorded here, i.e. produced by trusted nocache emitters, are
+	 * trusted verbatim; any other marker-delimited body is neutralized like ordinary output.
+	 *
+	 * @var array<string,true>
+	 */
+	public static $trustedNocacheBodies = [];
+
+	/**
+	 * Record a nocache-region body as trusted and return the full marker-delimited string that the
+	 * compiler/runtime echoes into the rendered output. Centralizing marker construction here
+	 * guarantees the recorded hash is taken over exactly the bytes that land between the markers,
+	 * so an unmodified body round-trips (e.g. through {capture}) while a rewritten one does not.
+	 *
+	 * @param string $nocache_hash per-template nocache hash used in the marker
+	 * @param string $body         the nocache region body (PHP that runs on cache hits)
+	 *
+	 * @return string
+	 */
+	public static function trustNocacheBody($nocache_hash, $body) {
+		self::$trustedNocacheBodies[hash('sha256', $body)] = true;
+		return "/*%%SmartyNocache:{$nocache_hash}%%*/{$body}/*/%%SmartyNocache:{$nocache_hash}%%*/";
+	}
+
 }
 

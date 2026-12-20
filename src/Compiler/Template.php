@@ -748,7 +748,7 @@ class Template extends BaseCompiler {
 			$this->template->getCompiled()->setNocacheCode(true);
 			$_output = addcslashes($content, '\'\\');
 			$_output =
-				"<?php echo '" . $this->getNocacheBlockStartMarker() . $_output . $this->getNocacheBlockEndMarker() . "';?>\n";
+				"<?php echo \\Smarty\\Smarty::trustNocacheBody('{$this->nocache_hash}', '" . $_output . "');?>\n";
 		} else {
 			$_output = $content;
 		}
@@ -757,15 +757,6 @@ class Template extends BaseCompiler {
 		$this->suppressNocacheProcessing = false;
 		$this->tag_nocache = false;
 		return $_output;
-	}
-
-
-	private function getNocacheBlockStartMarker(): string {
-		return "/*%%SmartyNocache:{$this->nocache_hash}%%*/";
-	}
-
-	private function getNocacheBlockEndMarker(): string {
-		return "/*/%%SmartyNocache:{$this->nocache_hash}%%*/";
 	}
 
 
