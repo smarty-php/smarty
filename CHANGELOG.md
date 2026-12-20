@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.5] - 2026-12-20
+
+
 - Security: a `$smarty.const` or `$smarty.config` index containing `][` inside a quoted string no longer breaks out of the generated PHP, which let a template author inject code into the compiled template even with a security policy enabled (GHSA-9cmp-frq8-fff8)
 
 ## [4.6.4] - 2026-12-20
