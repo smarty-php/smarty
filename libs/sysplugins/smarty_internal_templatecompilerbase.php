@@ -985,7 +985,7 @@ abstract class Smarty_Internal_TemplateCompilerBase
                 $_output = addcslashes($content, '\'\\');
                 $_output = str_replace('^#^', '\'', $_output);
                 $_output =
-                    "<?php echo '/*%%SmartyNocache:{$this->nocache_hash}%%*/{$_output}/*/%%SmartyNocache:{$this->nocache_hash}%%*/';?>\n";
+                    "<?php echo \\Smarty::trustNocacheBody('{$this->nocache_hash}', '{$_output}');?>\n";
                 // make sure we include modifier plugins for nocache code
                 foreach ($this->modifier_plugins as $plugin_name => $dummy) {
                     if (isset($this->required_plugins[ 'compiled' ][ $plugin_name ][ 'modifier' ])) {
@@ -1090,9 +1090,9 @@ abstract class Smarty_Internal_TemplateCompilerBase
      */
     public function makeNocacheCode($code)
     {
-        return "echo '/*%%SmartyNocache:{$this->nocache_hash}%%*/<?php " .
+        return "echo \\Smarty::trustNocacheBody('{$this->nocache_hash}', '<?php " .
                str_replace('^#^', '\'', addcslashes($code, '\'\\')) .
-               "?>/*/%%SmartyNocache:{$this->nocache_hash}%%*/';\n";
+               "?>');\n";
     }
 
     /**

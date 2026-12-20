@@ -126,27 +126,59 @@ class Smarty_Internal_Runtime_UpdateCache
         $content = '';
         // loop over items, stitch back together
         foreach ($cache_split as $curr_idx => $curr_split) {
-            // escape PHP tags in template content: odd entries are the captured tags
-            $php_split = preg_split($php_pattern, $curr_split, -1, PREG_SPLIT_DELIM_CAPTURE);
-            if ($php_split === false) {
-                throw new SmartyException(
-                    "Unable to write cache for '{$_template->template_resource}': PCRE error " . preg_last_error()
-                );
-            }
-            foreach ($php_split as $idx_php => $curr_php) {
-                if ($idx_php % 2 === 1) {
-                    $content .= '<?php echo ' . var_export($curr_php, true) . "; ?>\n";
-                } else {
-                    $content .= $curr_php;
-                }
-            }
+            // escape PHP tags in template content so cacheable output can never be executed
+            $content .= $this->neutralizePhpTags($curr_split, $php_pattern, $_template);
             if (isset($cache_parts[ 0 ][ $curr_idx ])) {
-                $_template->cached->has_nocache_code = true;
-                $content .= $cache_parts[ 2 ][ $curr_idx ];
+                $nocache_body = $cache_parts[ 2 ][ $curr_idx ];
+                if (isset(Smarty::$trustedNocacheBodies[ hash('sha256', $nocache_body) ])) {
+                    // Genuine nocache code emitted by a trusted nocache emitter during this
+                    // render: it is PHP that must run on every cache hit, so it is copied into
+                    // the cache file verbatim.
+                    $_template->cached->has_nocache_code = true;
+                    $content .= $nocache_body;
+                } else {
+                    // A marker-delimited region whose body was not produced by a trusted
+                    // emitter. A template can forge one by rewriting the PHP body of a
+                    // genuine, current {nocache} marker it captured (e.g. with regex_replace),
+                    // so this body is attacker-controlled. Neutralize its PHP tags like any
+                    // other cacheable output instead of copying it verbatim (CWE-94).
+                    $content .= $this->neutralizePhpTags($nocache_body, $php_pattern, $_template);
+                }
             }
         }
         // write cache file content
         $this->writeCachedContent($_template, $content);
+    }
+
+    /**
+     * Neutralize PHP opening/closing tags in cacheable content so it cannot be executed when the
+     * cache file is later include()d: every tag is replaced by an inert echo of its literal text.
+     *
+     * @param string                   $text      content to neutralize
+     * @param string                   $php_pattern delimiter-capturing PHP-tag pattern
+     * @param Smarty_Internal_Template $_template
+     *
+     * @return string
+     * @throws \SmartyException
+     */
+    private function neutralizePhpTags($text, $php_pattern, Smarty_Internal_Template $_template)
+    {
+        // odd entries are the captured PHP tags
+        $php_split = preg_split($php_pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($php_split === false) {
+            throw new SmartyException(
+                "Unable to write cache for '{$_template->template_resource}': PCRE error " . preg_last_error()
+            );
+        }
+        $out = '';
+        foreach ($php_split as $idx_php => $curr_php) {
+            if ($idx_php % 2 === 1) {
+                $out .= '<?php echo ' . var_export($curr_php, true) . "; ?>\n";
+            } else {
+                $out .= $curr_php;
+            }
+        }
+        return $out;
     }
 
     /**

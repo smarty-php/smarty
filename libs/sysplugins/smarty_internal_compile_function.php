@@ -143,9 +143,9 @@ class Smarty_Internal_Compile_Functionclose extends Smarty_Internal_CompileBase
             $output .= $_paramsCode;
             $output .= "foreach (\$params as \$key => \$value) {\n\$_smarty_tpl->tpl_vars[\$key] = new Smarty_Variable(\$value, \$_smarty_tpl->isRenderingCache);\n}\n";
             $output .= "\$params = var_export(\$params, true);\n";
-            $output .= "echo \"/*%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%*/<?php ";
+            $output .= "echo \\Smarty::trustNocacheBody('{$compiler->template->compiled->nocache_hash}', \"<?php ";
             $output .= "\\\$_smarty_tpl->smarty->ext->_tplFunction->saveTemplateVariables(\\\$_smarty_tpl, '{$_name}');\nforeach (\$params as \\\$key => \\\$value) {\n\\\$_smarty_tpl->tpl_vars[\\\$key] = new Smarty_Variable(\\\$value, \\\$_smarty_tpl->isRenderingCache);\n}\n?>";
-            $output .= "/*/%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%*/\";?>";
+            $output .= "\");?>";
             $compiler->parser->current_buffer->append_subtree(
                 $compiler->parser,
                 new Smarty_Internal_ParseTree_Tag(
@@ -154,9 +154,9 @@ class Smarty_Internal_Compile_Functionclose extends Smarty_Internal_CompileBase
                 )
             );
             $compiler->parser->current_buffer->append_subtree($compiler->parser, $_functionCode);
-            $output = "<?php echo \"/*%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%*/<?php ";
+            $output = "<?php echo \\Smarty::trustNocacheBody('{$compiler->template->compiled->nocache_hash}', \"<?php ";
             $output .= "\\\$_smarty_tpl->smarty->ext->_tplFunction->restoreTemplateVariables(\\\$_smarty_tpl, '{$_name}');?>\n";
-            $output .= "/*/%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%*/\";\n?>";
+            $output .= "\");\n?>";
             $output .= "<?php echo str_replace('{$compiler->template->compiled->nocache_hash}', \$_smarty_tpl->compiled->nocache_hash ?? '', ob_get_clean());\n";
             $output .= "}\n}\n";
             $output .= $compiler->cStyleComment("/ {$_funcName}_nocache ") . "\n\n";
@@ -171,7 +171,7 @@ class Smarty_Internal_Compile_Functionclose extends Smarty_Internal_CompileBase
             $_functionCode = new Smarty_Internal_ParseTree_Tag(
                 $compiler->parser,
                 preg_replace_callback(
-                    "/((<\?php )?echo '\/\*%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%\*\/([\S\s]*?)\/\*\/%%SmartyNocache:{$compiler->template->compiled->nocache_hash}%%\*\/';(\?>\n)?)/",
+                    '/((<\?php )?echo \\\\Smarty::trustNocacheBody\(\'' . $compiler->template->compiled->nocache_hash . '\', \'((?:[^\'\\\\]|\\\\.)*)\'\);(\?>\n)?)/',
                     array($this, 'removeNocache'),
                     $_functionCode->to_smarty_php($compiler->parser)
                 )
@@ -224,13 +224,8 @@ class Smarty_Internal_Compile_Functionclose extends Smarty_Internal_CompileBase
      */
     public function removeNocache($match)
     {
-        $code =
-            preg_replace(
-                "/((<\?php )?echo '\/\*%%SmartyNocache:{$this->compiler->template->compiled->nocache_hash}%%\*\/)|(\/\*\/%%SmartyNocache:{$this->compiler->template->compiled->nocache_hash}%%\*\/';(\?>\n)?)/",
-                '',
-                $match[ 0 ]
-            );
-        $code = str_replace(array('\\\'', '\\\\\''), array('\'', '\\\''), $code);
-        return $code;
+        // $match[3] is the single-quoted nocache body captured by the pattern in compile();
+        // undo the addcslashes escaping that was applied when it was emitted.
+        return str_replace(array('\\\'', '\\\\\''), array('\'', '\\\''), $match[ 3 ]);
     }
 }
