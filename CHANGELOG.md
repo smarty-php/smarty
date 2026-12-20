@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.9.3] - 2026-12-20
+- Security: PHP tags split over a `{strip}` boundary (e.g. `<{strip}?php ... ?{/strip}>`) are now escaped like any other PHP tag in template text, instead of being reassembled into executable code in the compiled template (CWE-94 code injection)
+- Security: `{ldelim}` and `{rdelim}` now output their delimiter as an escaped PHP string, so custom delimiters containing `<` or `>` can no longer be combined with template text into an executable PHP tag in the compiled template (CWE-94 code injection)
+
+
 ## [5.9.2] - 2026-12-20
 - Security: the built-in `stream:` resource type now enforces the `template_dir`/`secure_dir` boundary for the `file://` wrapper, so a template such as `stream:file:///absolute/path` can no longer bypass `Security` to read local files that the `file:` resource already blocks (CWE-22). Whitelisting the directory via `secure_dir` re-enables access, matching the documented contract.
 - Fixed the `raw` modifier (and `escape:'url'`, `'javascript'` etc.) disabling auto-escaping for the whole printed value when applied to only a part of it, e.g. `{$foo|cat:($bar|raw)}` or `{$x ? ($bar|raw) : $foo}` output `$foo` unescaped. Such values are now escaped as a whole; use `{$foo|cat:$bar|raw}` to output the combined value raw [#1215](https://github.com/smarty-php/smarty/issues/1215)
