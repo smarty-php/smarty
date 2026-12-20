@@ -80,4 +80,27 @@ class CompileStripTest extends PHPUnit_Smarty
         );
     }
 
+    /**
+     * Test that a PHP tag split over a {strip} boundary is not executed
+     *
+     * @dataProvider dataTestStripSplitPhpTag
+     */
+    public function testStripSplitPhpTag($code, $result)
+    {
+        $this->smarty->enableSecurity();
+        $this->smarty->setForceCompile(true);
+        $this->assertEquals($result, $this->smarty->fetch('string:' . $code));
+    }
+
+    public function dataTestStripSplitPhpTag()
+    {
+        return array(
+            array("<{strip}?php echo 'hacked'; ?{/strip}>", "<?php echo 'hacked'; ?>"),
+            array("<{strip}?= 'hacked' ?{/strip}>", "<?= 'hacked' ?>"),
+            array("{strip}<{/strip}?php echo 'hacked'; ?>", "<?php echo 'hacked'; ?>"),
+            array("<{strip}\n?php echo 'hacked'; ?>{/strip}", "<?php echo 'hacked'; ?>"),
+            array("<{strip}{/strip}?php echo 'hacked'; ?>", "<?php echo 'hacked'; ?>"),
+        );
+    }
+
 }

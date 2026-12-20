@@ -85,45 +85,57 @@ class Smarty_Internal_ParseTree_Template extends Smarty_Internal_ParseTree
     public function to_smarty_php(Smarty_Internal_Templateparser $parser)
     {
         $code = '';
+        // consecutive text chunks are sanitized as a whole, so a PHP tag split over
+        // a stripped/unstripped boundary cannot slip through as two harmless halves
+        $text = '';
 
         foreach ($this->getChunkedSubtrees() as $chunk) {
-            $text = '';
+            $chunkCode = '';
             switch ($chunk['mode']) {
                 case 'textstripped':
                     foreach ($chunk['subtrees'] as $subtree) {
-                        $text .= $subtree->to_smarty_php($parser);
+                        $chunkCode .= $subtree->to_smarty_php($parser);
                     }
-                    $code .= preg_replace(
-                        '/((<%)|(%>)|(<\?php)|(<\?)|(\?>)|(<\/?script))/',
-                        "<?php echo '\$1'; ?>\n",
-                        $parser->compiler->processText($text)
-                    );
+                    $text .= $parser->compiler->processText($chunkCode);
                     break;
                 case 'text':
                     foreach ($chunk['subtrees'] as $subtree) {
                         $text .= $subtree->to_smarty_php($parser);
                     }
-                    $code .= preg_replace(
-                        '/((<%)|(%>)|(<\?php)|(<\?)|(\?>)|(<\/?script))/',
-                        "<?php echo '\$1'; ?>\n",
-                        $text
-                    );
                     break;
                 case 'tag':
                     foreach ($chunk['subtrees'] as $subtree) {
-                        $text = $parser->compiler->appendCode($text, $subtree->to_smarty_php($parser));
+                        $chunkCode = $parser->compiler->appendCode($chunkCode, $subtree->to_smarty_php($parser));
                     }
-                    $code .= $text;
                     break;
                 default:
                     foreach ($chunk['subtrees'] as $subtree) {
-                        $text = $subtree->to_smarty_php($parser);
+                        $chunkCode = $subtree->to_smarty_php($parser);
                     }
-                    $code .= $text;
 
             }
+            if ($chunk['mode'] !== 'text' && $chunk['mode'] !== 'textstripped' && $chunkCode !== '') {
+                $code .= $this->sanitizeText($text) . $chunkCode;
+                $text = '';
+            }
         }
-        return $code;
+        return $code . $this->sanitizeText($text);
+    }
+
+    /**
+     * Neutralize PHP tags in template text
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    private function sanitizeText($text)
+    {
+        return preg_replace(
+            '/((<%)|(%>)|(<\?php)|(<\?)|(\?>)|(<\/?script))/',
+            "<?php echo '\$1'; ?>\n",
+            $text
+        );
     }
 
     private function getChunkedSubtrees() {
