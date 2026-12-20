@@ -1,0 +1,1 @@
+- Security: the built-in `stream:` resource type now enforces the `template_dir`/`secure_dir` boundary for the `file://` wrapper, so a template such as `stream:file:///absolute/path` can no longer bypass `Security` to read local files that the `file:` resource already blocks (CWE-22). Whitelisting the directory via `secure_dir` re-enables access, matching the documented contract.

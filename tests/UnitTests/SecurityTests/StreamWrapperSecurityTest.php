@@ -40,6 +40,11 @@ class StreamWrapperSecurityTest extends PHPUnit_Smarty
         return 'php://filter/read=convert.base64-encode/resource=' . $this->secretFile;
     }
 
+    private function fileWrapperUri()
+    {
+        return 'file://' . $this->secretFile;
+    }
+
     /**
      * Sanity: a direct php:// stream is rejected when all streams are disabled.
      */
@@ -73,6 +78,46 @@ class StreamWrapperSecurityTest extends PHPUnit_Smarty
         $this->expectException(\Smarty\Exception::class);
         $this->expectExceptionMessage("stream 'php' not allowed by security setting");
         $this->smarty->fetch('string:{include file="stream:' . $this->phpFilterUri() . '"}');
+    }
+
+    /**
+     * The default policy trusts the "file" wrapper, but that must not let a
+     * template read a file outside the trusted template directories through
+     * stream:file:///absolute/path. The stream resource has to enforce the same
+     * template_dir/secure_dir boundary that the "file" resource does (CWE-22).
+     */
+    public function testStreamResourceFileWrapperCannotEscapeTemplateDir()
+    {
+        // Default policy: streams = array('file'), so the wrapper itself is
+        // trusted; only the directory boundary should reject this read.
+        $this->expectException(\Smarty\Exception::class);
+        $this->expectExceptionMessage('Smarty Security: not trusted file path');
+        $this->smarty->fetch('string:{include file="stream:' . $this->fileWrapperUri() . '"}');
+    }
+
+    /**
+     * Same guarantee for the "file" resource: a plain absolute path outside the
+     * trusted directories is rejected. This documents that stream:file:// and
+     * file: behave identically under Security (the whole point of the fix).
+     */
+    public function testFileResourceCannotEscapeTemplateDir()
+    {
+        $this->expectException(\Smarty\Exception::class);
+        $this->expectExceptionMessage('Smarty Security: not trusted file path');
+        $this->smarty->fetch('string:{include file="' . $this->secretFile . '"}');
+    }
+
+    /**
+     * Whitelisting the directory via secure_dir must re-enable the read through
+     * the "file" wrapper, matching the documented contract ("access ... is not
+     * allowed unless you whitelist those directories") and guarding against
+     * over-blocking / a backwards-compatibility break for legitimate use.
+     */
+    public function testStreamResourceFileWrapperAllowedWhenDirWhitelisted()
+    {
+        $this->smarty->security_policy->secure_dir = array(dirname($this->secretFile));
+        $result = $this->smarty->fetch('string:{include file="stream:' . $this->fileWrapperUri() . '"}');
+        $this->assertEquals('STREAM-WRAPPER-SECRET', $result);
     }
 
     /**

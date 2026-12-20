@@ -63,11 +63,23 @@ class StreamPlugin extends RecompiledPlugin {
 		// e.g. Security::$streams = null blocks it before fopen() (CWE-22/-441).
 		$smarty = $source->getSmarty();
 		if (is_object($smarty->security_policy) && ($_pos = strpos($filepath, '://')) !== false) {
-			$smarty->security_policy->isTrustedStream(strtolower(substr($filepath, 0, $_pos)));
+			$wrapper = strtolower(substr($filepath, 0, $_pos));
+			$smarty->security_policy->isTrustedStream($wrapper);
+			// The "file" wrapper reads straight from the local filesystem, so the
+			// stream-wrapper allowlist alone does not contain it: a template could
+			// use stream:file:///absolute/path to read any file the process can
+			// open, bypassing the template_dir/secure_dir boundary that FilePlugin
+			// enforces. Apply the same directory check to the "file" wrapper's path
+			// so it stays inside the trusted directories (CWE-22).
+			if ($wrapper === 'file') {
+				$smarty->security_policy->isTrustedResourceDir(substr($filepath, $_pos + 3));
+			}
 		}
 
 		$t = '';
-		$fp = fopen($filepath, 'r+');
+		// Open read-only: template source is only ever read here, and a read-write
+		// handle would needlessly require the target to be writable.
+		$fp = fopen($filepath, 'r');
 		if ($fp) {
 			while (!feof($fp) && ($current_line = fgets($fp)) !== false) {
 				$t .= $current_line;
