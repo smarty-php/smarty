@@ -1,0 +1,1 @@
+- Security: `{ldelim}` and `{rdelim}` now output their delimiter as an escaped PHP string, so custom delimiters containing `<` or `>` can no longer be combined with template text into an executable PHP tag in the compiled template (CWE-94 code injection)

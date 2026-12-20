@@ -31,6 +31,6 @@ class Rdelim extends Ldelim {
 	public function compile($args, \Smarty\Compiler\Template $compiler, $parameter = [], $tag = null, $function = null): string
 	{
 		parent::compile($args, $compiler);
-		return $compiler->getTemplate()->getRightDelimiter();
+		return $this->compileDelimiter($compiler->getTemplate()->getRightDelimiter());
 	}
 }
