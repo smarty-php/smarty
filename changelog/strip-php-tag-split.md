@@ -1,1 +1,0 @@
-- Security: PHP tags split over a `{strip}` boundary (e.g. `<{strip}?php ... ?{/strip}>`) are now escaped like any other PHP tag in template text, instead of being reassembled into executable code in the compiled template (CWE-94 code injection)
