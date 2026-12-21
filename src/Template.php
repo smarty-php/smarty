@@ -661,7 +661,9 @@ class Template extends TemplateBase {
 			} else {
 
 				// After rendering a template, the tpl/config variables are reset, so the template can be re-used.
+				$defaultScope = $this->getDefaultScope();
 				$this->pushStack();
+				$this->setDefaultScope($defaultScope);
 
 				// Start output-buffering.
 				ob_start();
