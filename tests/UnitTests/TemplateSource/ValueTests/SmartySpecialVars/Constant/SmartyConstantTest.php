@@ -39,6 +39,14 @@ class SmartyConstantTest extends PHPUnit_Smarty
         $this->assertEquals('MyConstantVar', $this->smarty->fetch('constant_variable.tpl'));
     }
     /**
+     * keys of an array constant, https://github.com/smarty-php/smarty/issues/1104
+     */
+    public function testSmartyConstantArray() {
+        define('MY_CONST_ARRAY', ['a' => 'A', 'b' => ['c' => 'C']]);
+        $this->smarty->assign('key', 'a');
+        $this->assertEquals('A C A', $this->smarty->fetch('string:{$smarty.const.MY_CONST_ARRAY.a} {$smarty.const.MY_CONST_ARRAY.b.c} {$smarty.const.MY_CONST_ARRAY[$key]}'));
+    }
+    /**
      * A {$smarty.const} name whose single-quoted literal contains "][" must stay one
      * string literal, not be torn into fragments and spliced raw into the
      * compiled template (PHP code injection, CWE-94).
