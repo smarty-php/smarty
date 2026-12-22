@@ -100,11 +100,13 @@ class SpecialVariableCompiler extends Base {
 						break;
 					}
 					if (strpos($_index[1], '$') === false && strpos($_index[1], '\'') === false) {
-						return "(defined('{$_index[1]}') ? constant('{$_index[1]}') : null)";
+						$compiled_ref = "(defined('{$_index[1]}') ? constant('{$_index[1]}') : null)";
 					} else {
-						return "(defined({$_index[1]}) ? constant({$_index[1]}) : null)";
+						$compiled_ref = "(defined({$_index[1]}) ? constant({$_index[1]}) : null)";
 					}
-				// no break
+					// drop 'const', so the keys of an array constant are appended below
+					array_shift($_index);
+					break;
 				case 'config':
 					if (isset($_index[2])) {
 						return "(is_array(\$tmp = \$_smarty_tpl->getConfigVariable($_index[1])) ? \$tmp[$_index[2]] : null)";
